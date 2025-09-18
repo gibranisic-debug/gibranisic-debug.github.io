@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Vixo Play • Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#0b0b0b; --card:#121212; --text:#fff; --muted:#b9b9b9;
+      --border:#ffffff22; --primary:#0a84ff;
+      --grad: linear-gradient(135deg,#6228ff 0%, #0a84ff 70%);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;
+      background:var(--bg); color:var(--text);
+      min-height:100vh; display:grid; place-items:center; padding:24px;
+    }
+    .card{
+      background: var(--card); padding:28px; border-radius:16px;
+      width:100%; max-width:380px; box-shadow:0 0 24px #0007;
+    }
+    h1{margin:0 0 16px; text-align:center; font-size:clamp(22px, 4vw, 32px)}
+    h1 span{color:var(--primary)}
+    label{display:block; margin:12px 0 6px; font-size:clamp(14px,2.6vw,15px)}
+    input{
+      width:100%; padding:12px; border:1px solid var(--border);
+      border-radius:10px; background:#1a1a1a; color:var(--text);
+      font-size:clamp(14px,2.8vw,16px)
+    }
+    button{
+      width:100%; margin-top:16px; padding:12px; border:0; border-radius:10px;
+      background:var(--primary); color:#fff; font-weight:700; cursor:pointer;
+      font-size:clamp(14px,2.8vw,16px)
+    }
+    button:hover{ background:#006edc }
+    .muted{color:var(--muted); font-size:clamp(13px,2.6vw,14px); margin-top:12px; text-align:center}
+    .muted a{color:var(--primary); cursor:pointer; text-decoration:none}
+    .msg{font-size:clamp(13px,2.6vw,14px); margin-top:10px; display:none}
+    .msg.ok{color:#22c55e} .msg.err{color:#ef4444}
+    .overlay{position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:100; padding:16px;}
+    .plan{background:#0f0f0f; border:1px solid #1e1e1e; border-radius:18px; width:min(420px,95vw); box-shadow:0 20px 60px rgba(0,0,0,.5); overflow:hidden;}
+    .plan .head{background:var(--grad); padding:18px 20px; color:#fff; display:flex; align-items:center; justify-content:space-between;}
+    .plan .head .title{font-weight:800; font-size:clamp(18px,4vw,20px)}
+    .badge{font-size:12px; background:#0008; padding:6px 10px; border-radius:999px}
+    .plan .body{padding:18px 20px}
+    .feat{display:grid; gap:10px; border-top:1px solid #1f1f1f; margin-top:10px; padding-top:12px}
+    .feat div{display:flex; align-items:center; justify-content:space-between; gap:8px}
+    .price{font-size:clamp(20px,5vw,24px); font-weight:800; margin:10px 0}
+    .sub{color:var(--muted); font-size:clamp(13px,2.8vw,14px); margin:0 0 12px}
+    .wa{background:#25d366; color:#072b16; font-weight:800; display:flex; align-items:center; justify-content:center; gap:10px; margin-top:14px; border-radius:10px; padding:12px; cursor:pointer; font-size:clamp(14px,2.8vw,16px)}
+    .wa:hover{filter:brightness(0.95)}
+    .close-btn{background:#2a2a2a; margin-top:10px; border-radius:10px; padding:12px}
+    .disclaimer{font-size:12px; color:#bdbdbd; margin-top:12px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Vixo <span>Play</span></h1>
+    <form id="formLogin" autocomplete="off">
+      <label for="username">Usuario</label>
+      <input id="username" required>
+      <label for="password">Contraseña</label>
+      <input id="password" type="password" required>
+      <button type="submit">Iniciar sesión</button>
+      <div class="msg err" id="err">Usuario o contraseña incorrectos.</div>
+      <div class="msg ok" id="ok">¡Bienvenido!</div>
+    </form>
+
+    <div class="muted">
+      ¿Nuevo en Vixo Play? <a id="newAccount">Crea una cuenta</a>
+    </div>
+  </div>
+
+  <!-- Overlay: Plan Premium -->
+  <div class="overlay" id="overlay">
+    <div class="plan">
+      <div class="head">
+        <div class="title">Vixo Play • Premium</div>
+        <div class="badge">4 pantallas</div>
+      </div>
+      <div class="body">
+        <div class="price">$99 MXN / mes</div>
+        <p class="sub">Incluye 1080p (Full HD), sin anuncios, y funciona en TV, computadora, teléfono y tablet.</p>
+        <div class="feat">
+          <div><span>Calidad de audio y video</span><strong>Buena</strong></div>
+          <div><span>Resolución</span><strong>1080p (Full HD)</strong></div>
+          <div><span>Dispositivos simultáneos</span><strong>4</strong></div>
+          <div><span>Anuncios</span><strong>Sin anuncios</strong></div>
+        </div>
+        <button class="wa" id="waBtn" type="button">💬 Crear cuenta por WhatsApp</button>
+        <button class="close-btn" id="closeOverlay" type="button">Cancelar</button>
+        <p class="disclaimer">La creación de cuenta y el pago se gestionan por WhatsApp.</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const WHATSAPP_NUMBER = "521234567890"; //  ← pon aquí tu número
+
+  // Usuarios demo (login case-insensitive)
+  const usuarios = [{ user:"Gibran", pass:"123456" }];
+
+  // Si ya hay sesión abierta, manda directo a principal
+  if (sessionStorage.getItem('vixoAuth') === '1') {
+    location.href = 'principal.html';
+  }
+
+  document.getElementById('formLogin').addEventListener('submit',(e)=>{
+    e.preventDefault();
+    const uVal = document.getElementById('username').value.trim().toLowerCase();
+    const pVal = document.getElementById('password').value;
+    const match = usuarios.find(u => u.user.toLowerCase()===uVal && u.pass===pVal);
+
+    const err = document.getElementById('err');
+    const ok  = document.getElementById('ok');
+    err.style.display = match ? "none":"block";
+    ok.style.display  = match ? "block":"none";
+
+    if(match){
+      // >>>> ACTIVA SESIÓN (solo esta pestaña/ventana) <<<<
+      sessionStorage.setItem('vixoAuth', '1');
+      sessionStorage.setItem('vixoUser', match.user);
+      setTimeout(()=>window.location.href="principal.html",800);
+    }
+  });
+
+  // Overlay
+  const overlay = document.getElementById('overlay');
+  document.getElementById('newAccount').onclick = () => overlay.style.display="flex";
+  document.getElementById('closeOverlay').onclick = () => overlay.style.display="none";
+
+  // WhatsApp redirección
+  document.getElementById('waBtn').addEventListener('click', ()=>{
+    const msg = [
+      "Hola 👋 quiero contratar *Vixo Play - Premium*",
+      "",
+      "• Plan: Premium (4 pantallas) – $99 MXN/mes",
+      "• Resolución: 1080p (Full HD)",
+      "• Sin anuncios",
+      "• Compatible con TV, computadora, teléfono y tablet",
+      "",
+      "Quiero crear mi cuenta y realizar el pago por aquí ✅"
+    ].join("\n");
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    window.open(url,"_blank");
+  });
+</script>
+</body>
+</html>

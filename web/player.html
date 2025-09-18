@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Vixo Play • Reproductor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#000; --text:#fff; --muted:#b3b3b3; --border:#ffffff22; --brand:#0a84ff }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text)}
+  header{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 5vw; border-bottom:1px solid #111; background:#0b0b0b}
+  .brand{font-weight:800; font-size:clamp(16px,2.3vw,20px)} .brand span{color:var(--brand)}
+  .back{border:1px solid var(--border); background:#171717; color:#fff; border-radius:10px; padding:8px 12px; cursor:pointer; font-size:clamp(13px,2.2vw,14px)}
+  .wrap{max-width:1200px; margin:16px auto 80px; padding:0 16px}
+  .hero{display:grid; grid-template-columns:1.4fr .9fr; gap:18px; align-items:stretch}
+  #cine-wrap{position:relative; background:#000; border-radius:12px; overflow:hidden; border:1px solid #222}
+  #cine{width:100%; height:auto; display:block; background:#000; max-height:70vh}
+  #cine source{display:none}
+  #bigPlay{position:absolute; inset:0; margin:auto; width:clamp(70px,12vw,120px); height:clamp(70px,12vw,120px); border:0; border-radius:50%;
+           background:rgba(255,255,255,.14); backdrop-filter:blur(2px); cursor:pointer}
+  #bigPlay svg{width:100%; height:100%}
+  .meta h1{margin:0 0 8px; font-size:clamp(20px,3.2vw,28px)}
+  .tags{font-size:clamp(12px,2.2vw,13px); color:var(--muted); margin:0 0 10px}
+  .poster{border-radius:12px; overflow:hidden; border:1px solid #222; background:#111}
+  .poster img{width:100%; height:auto; display:block; object-fit:cover}
+  .desc{color:#ddd; line-height:1.6; margin-top:12px; font-size:clamp(14px,2.4vw,16px)}
+  .alert{margin-top:10px; padding:10px 12px; border-radius:10px; border:1px solid #fecaca33; background:#7f1d1d; color:#fecaca; display:none; font-size:clamp(13px,2.2vw,14px)}
+  .tip{font-size:clamp(12px,2vw,13px); color:#a9a9a9; margin-top:8px}
+  .series-panel{margin-top:16px; padding:12px; border:1px solid #222; border-radius:12px; background:#0f0f0f}
+  .series-head{display:flex; gap:10px; align-items:center; margin-bottom:10px}
+  .series-episodes{display:grid; gap:8px}
+  .ep-item{display:flex; gap:10px; align-items:center; padding:10px; border-radius:10px; border:1px solid #1f1f1f; background:#121212; cursor:pointer}
+  .ep-item.active{outline:2px solid var(--brand); background:#0e2238}
+  .thumb{width:84px; height:48px; border-radius:8px; overflow:hidden; border:1px solid #222; background:#000}
+  .thumb img{width:100%; height:100%; object-fit:cover}
+
+  @media (max-width: 900px){
+    .hero{grid-template-columns:1fr; gap:14px}
+    #cine{max-height:56vh}
+  }
+  @media (min-width: 1600px){
+    #cine{max-height:72vh}
+    .wrap{max-width:1400px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Vixo <span>Play</span></div>
+  <button class="back" onclick="history.back()" aria-label="Volver">← Volver</button>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div id="cine-wrap">
+        <video id="cine" controls preload="metadata" playsinline poster="">
+          <source id="srcMp4" type="video/mp4">
+          Tu navegador no soporta video HTML5.
+        </video>
+        <button id="bigPlay" aria-label="Play">
+          <svg viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="48" fill="rgba(0,0,0,.35)"></circle>
+            <polygon points="40,30 75,50 40,70" fill="#fff"></polygon>
+          </svg>
+        </button>
+      </div>
+      <div id="err" class="alert"></div>
+      <p class="tip">Si un link de Dropbox falla, el reproductor probará automáticamente otra variante.</p>
+
+      <div id="seriesPanel" class="series-panel" style="display:none">
+        <div class="series-head">
+          <strong>Temporada:</strong>
+          <select id="seasonSel"></select>
+        </div>
+        <div id="episodes" class="series-episodes"></div>
+      </div>
+    </div>
+
+    <div class="meta">
+      <h1 id="title">Título</h1>
+      <p class="tags" id="tags"></p>
+      <div class="poster"><img id="poster" alt="cover"></div>
+      <p id="desc" class="desc"></p>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js"></script>
+<script>
+(function(){
+  /* Gate de sesión: si no hay sesión, regresa a login */
+  if (sessionStorage.getItem('vixoAuth') !== '1') {
+    location.href = 'login.html';
+    return;
+  }
+
+  /* Catálogo */
+  const CATALOG = [
+    {
+      id:'charlie',
+      t:'Charlie y la fábrica de chocolate',
+      type:'pelicula',
+      g:['familia','fantasia'],
+      img:'https://beam-images.warnermediacdn.com/BEAM_LWM_DELIVERABLES/aad8e3ff-05d9-4325-a1eb-585ee5057ccf/b60b4984d3bbb03774d70d6c0dcd7b02535455bf.jpg?host=wbd-images.prod-vod.h264.io&partner=beamcom',
+      desc:'Charlie obtiene un boleto dorado para visitar la excéntrica fábrica de Willy Wonka.',
+      video:'https://www.dropbox.com/scl/fi/s0vlen4wp4cuzwjpdjjh2/Charlie-y-la-f-brica-de-chocolate.mp4?dl=0'
+    },
+    {
+      id:'toon-mate',
+      t:'Toon de mate',
+      type:'serie',
+      g:['animacion','familia'],
+      img:'https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/ed324ca0-2f99-4c7b-a8ce-c7f7898ff010/scale?format=webp&width=600',
+      desc:'Aventuras de mate',
+      seasons:[
+        { name:'Temporada 1', episodes:[ { title:'Episodio 1', video:'https://www.dropbox.com/scl/fi/kanu2pbr5tszgjlwgtnut/Karate-Mate-_-Cars-Toon.mp4?rlkey=hjyi8y5rb9c0v1ijrujst5xha&st=6lti1lw7&dl=0' } ] },
+        { name:'Temporada 2', episodes:[ { title:'Episodio 1', video:'https://www.dropbox.com/scl/fi/kanu2pbr5tszgjlwgtnut/Karate-Mate-_-Cars-Toon.mp4?rlkey=hjyi8y5rb9c0v1ijrujst5xha&st=6lti1lw7&dl=0' } ] }
+      ]
+    }
+  ];
+
+  /* Reproductor */
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id');
+  const item = CATALOG.find(x => String(x.id) === String(id));
+
+  const video = document.getElementById('cine');
+  const srcMp4 = document.getElementById('srcMp4');
+  const wrapper = document.getElementById('cine-wrap');
+  const bigPlay = document.getElementById('bigPlay');
+  const errBox = document.getElementById('err');
+
+  const candidates = [];
+  let candidateIndex = 0;
+
+  function showError(msg, url){ errBox.textContent = msg + (url ? ' ' + url : ''); errBox.style.display='block'; }
+  function clearError(){ errBox.style.display='none'; errBox.textContent=''; }
+  function isM3U8(url){ return /\.m3u8(\?.*)?$/i.test(url||''); }
+
+  function buildDropboxVariants(url){
+    const out=[];
+    try{
+      const u1=new URL(url);
+      if(/dropbox\.com/i.test(u1.hostname)){
+        const qs = new URLSearchParams(u1.search);
+        qs.delete('dl'); qs.delete('raw');
+        const rest = qs.toString();
+        const uDirect = new URL(url);
+        uDirect.hostname = 'dl.dropboxusercontent.com';
+        uDirect.search = rest ? '?' + rest + '&dl=1' : '?dl=1';
+        out.push(uDirect.toString());
+        const uRaw = new URL(url);
+        uRaw.hostname = 'www.dropbox.com';
+        uRaw.search = rest ? '?' + rest + '&raw=1' : '?raw=1';
+        out.push(uRaw.toString());
+      } else { out.push(url); }
+    }catch(e){ out.push(url); }
+    return out;
+  }
+
+  function setVideoSrc(url){
+    clearError();
+    if(isM3U8(url)){
+      if(Hls.isSupported()){
+        if(window.__hls){ window.__hls.destroy(); }
+        const hls=new Hls(); window.__hls=hls;
+        hls.loadSource(url); hls.attachMedia(video);
+        hls.on(Hls.Events.ERROR,(e,d)=>{ if(d?.fatal){ showError('Error al cargar HLS.', url); hls.destroy(); } });
+      } else if(video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = url; video.load();
+      } else { showError('Tu navegador no soporta HLS.', url); }
+      return;
+    }
+    if(window.__hls){ window.__hls.destroy(); window.__hls=null; }
+    srcMp4.src = url;
+    video.removeAttribute('src');
+    video.load();
+  }
+
+  function tryNextSource(){
+    if(candidateIndex >= candidates.length){
+      showError('No se pudo cargar el video. Verifica que el enlace sea público.');
+      return;
+    }
+    const url = candidates[candidateIndex++];
+    setVideoSrc(url);
+  }
+
+  async function goFullscreen(el){
+    try{
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      else if (el.msRequestFullscreen) await el.msRequestFullscreen();
+      else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    }catch(e){}
+  }
+
+  function wirePlayer(){
+    bigPlay.addEventListener('click', async ()=>{
+      bigPlay.style.display='none';
+      try{ await video.play(); }catch(e){}
+      goFullscreen(wrapper);
+    });
+    let tried=false;
+    video.addEventListener('play', ()=>{
+      if(!tried){ tried=true; goFullscreen(wrapper); bigPlay.style.display='none'; }
+    });
+    video.addEventListener('ended', ()=>{
+      if(document.fullscreenElement) document.exitFullscreen?.();
+      bigPlay.style.display='block';
+    });
+    video.addEventListener('error', ()=> tryNextSource());
+    video.addEventListener('stalled', ()=> tryNextSource());
+    video.addEventListener('abort', ()=> tryNextSource());
+    video.addEventListener('loadeddata', ()=> clearError());
+  }
+
+  function renderSeriesUI(series){
+    const panel=document.getElementById('seriesPanel');
+    const seasonSel=document.getElementById('seasonSel');
+    const epsDiv=document.getElementById('episodes');
+    if(!series?.seasons?.length){ panel.style.display='none'; return; }
+    panel.style.display='block';
+
+    function fillSeasons(){
+      seasonSel.innerHTML=series.seasons.map((s,i)=>`<option value="${i}">${s.name||('Temporada '+(i+1))} (${(s.episodes||[]).length})</option>`).join('');
+    }
+    function renderEpisodes(si){
+      const s=series.seasons[si]; const eps=s.episodes||[];
+      epsDiv.innerHTML = eps.map((e,idx)=>`
+        <div class="ep-item" data-idx="${idx}">
+          <div class="thumb"><img src="${series.img||''}" alt=""></div>
+          <div><strong>${idx+1}. ${e.title||('Episodio '+(idx+1))}</strong></div>
+        </div>`).join('');
+      epsDiv.querySelectorAll('.ep-item').forEach(el=>{
+        el.addEventListener('click',()=>{
+          epsDiv.querySelectorAll('.ep-item').forEach(n=>n.classList.remove('active'));
+          el.classList.add('active');
+          const ei=Number(el.dataset.idx);
+          prepareAndPlay((eps[ei]||{}).video||'');
+        });
+      });
+      if(eps.length){ epsDiv.querySelector('.ep-item').classList.add('active'); prepareAndPlay(eps[0].video||''); }
+    }
+
+    fillSeasons();
+    seasonSel.addEventListener('change',()=> renderEpisodes(Number(seasonSel.value||0)));
+    renderEpisodes(0);
+  }
+
+  function paintMeta(m){
+    document.getElementById('title').textContent = m?.t || 'Título';
+    document.getElementById('poster').src = m?.img || '';
+    document.getElementById('desc').textContent = m?.desc || '';
+    document.getElementById('tags').textContent = `${m?.type==='serie'?'Serie':'Película'} • ${(m?.g||[]).join(', ') || '—'}`;
+    if(m?.img){ video.setAttribute('poster', m.img); }
+  }
+
+  function prepareAndPlay(rawUrl){
+    if(!rawUrl || rawUrl==='#'){ showError('No hay URL de video para este contenido.'); return; }
+    candidates.length = 0; candidateIndex = 0;
+    if(/dropbox\.com/i.test(rawUrl)){ buildDropboxVariants(rawUrl).forEach(u=>candidates.push(u)); }
+    else { candidates.push(rawUrl); }
+    tryNextSource();
+  }
+
+  /* Init */
+  wirePlayer();
+
+  if(!item){ showError('Elemento no encontrado. Agrega ?id= al URL.'); return; }
+  paintMeta(item);
+
+  if(item.type==='serie'){
+    renderSeriesUI(item);
+  }else{
+    prepareAndPlay(item.video||'');
+  }
+})();
+</script>
+</body>
+</html>

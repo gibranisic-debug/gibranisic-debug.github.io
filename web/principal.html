@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vixo Play • Principal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg:#000; --text:#fff; --muted:#b3b3b3; --primary:#0a84ff; --border:#ffffff22 }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text)}
+    .nav{position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:clamp(10px,2vw,22px); padding:10px 5vw; background:rgba(0,0,0,.55); backdrop-filter:blur(8px) saturate(120%); border-bottom:1px solid #111}
+    .brand{font-weight:800; font-size:clamp(16px,2.3vw,20px)} .brand span{color:var(--primary)}
+    .navlinks{display:flex; gap:6px}
+    .navlinks a{color:#eaeaea; text-decoration:none; font-size:clamp(13px,2vw,14px); opacity:.9; padding:6px 10px; border-radius:8px}
+    .navlinks a.active,.navlinks a:hover{opacity:1; background:#1a1a1a}
+    .right{margin-left:auto; display:flex; align-items:center; gap:10px}
+    .search{position:relative; display:flex; align-items:center; gap:8px; background:#151515; border:1px solid var(--border); border-radius:10px; padding:6px 10px}
+    .search input{background:transparent; border:0; color:#fff; outline:none; width:clamp(120px,20vw,260px)}
+    .s-panel{position:absolute; top:110%; right:0; width:min(420px,90vw); background:#0f0f0f; border:1px solid #222; border-radius:12px; box-shadow:0 18px 40px rgba(0,0,0,.6); padding:8px; display:none; z-index:50}
+    .s-title{font-size:13px; color:#bfbfbf; padding:6px 8px 2px}
+    .s-item{display:flex; gap:10px; padding:8px; border-radius:10px; cursor:pointer; align-items:center}
+    .s-item:hover{background:#171717}
+    .s-thumb{width:64px; height:40px; border-radius:6px; overflow:hidden; border:1px solid #1f1f1f; flex:0 0 auto}
+    .s-thumb img{width:100%; height:100%; object-fit:cover; display:block}
+    .s-meta{min-width:0}
+    .s-title2{font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    .s-tags{font-size:12px; color:#9aa}
+    .btn{display:inline-flex; align-items:center; gap:8px; background:#151515; border:1px solid #2a2a2a; color:#eaeaea; padding:8px 12px; border-radius:999px; cursor:pointer}
+    .btn:hover{background:#1d1d1d}
+
+    .subbar{display:flex; align-items:center; gap:14px; padding:14px 5vw 6px; border-bottom:1px solid #111}
+    .subbar h2{margin:0; font-size:clamp(22px,3.2vw,28px)}
+    .genre{margin-left:auto; display:none; align-items:center; gap:8px}
+    .genre label{color:#b3b3b3; font-size:clamp(13px,2vw,14px)}
+    .genre select{background:#141414; color:#fff; border:1px solid #222; border-radius:8px; padding:8px 10px}
+
+    .hero{position:relative; height:clamp(280px, 45vh, 62vh); display:flex; align-items:end; padding:0 5vw 28px; overflow:hidden}
+    .hero::after{content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.7) 85%); pointer-events:none}
+    .hero img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:brightness(.58)}
+    .hero .content{position:relative; max-width:min(780px,90vw)}
+    .hero h1{font-size:clamp(26px,5vw,44px); margin:0 0 10px}
+    .hero p{color:#e0e0e0; margin:0 0 18px; font-size:clamp(14px,2.4vw,16px)}
+    .playBtn{display:inline-flex; align-items:center; gap:10px; background:#fff; color:#000; font-weight:800; border:0; border-radius:999px; padding:14px 22px; cursor:pointer; box-shadow:0 10px 30px rgba(0,0,0,.35); font-size:clamp(14px,2.6vw,16px)}
+
+    .row{padding:18px 5vw}
+    .row h3{margin:0 0 10px; font-size:clamp(16px,2.4vw,20px)}
+    .rail-wrap{position:relative}
+    .rail{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(clamp(180px,26vw,260px), clamp(180px,26vw,260px)); gap:12px; overflow:auto; scroll-snap-type:x mandatory; padding-bottom:6px}
+    .rail::-webkit-scrollbar{height:6px}
+    .rail::-webkit-scrollbar-thumb{background:#333; border-radius:999px}
+    .tile{scroll-snap-align:start; border-radius:12px; overflow:hidden; background:#1a1a1a; border:1px solid #1f1f1f; cursor:pointer; height:clamp(110px,15vw,150px); position:relative; flex:0 0 auto}
+    .tile img{width:100%; height:100%; object-fit:cover; display:block; transform:scale(1); transition:transform .25s ease, opacity .3s}
+    .tile .overlay{position:absolute; inset:0; background:linear-gradient(to top, rgba(0,0,0,.75), rgba(0,0,0,.0) 60%); opacity:0; transition:opacity .2s}
+    .tile .label{position:absolute; left:10px; bottom:8px; font-size:clamp(11px,2vw,13px); color:#fff; text-shadow:0 2px 10px rgba(0,0,0,.45); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:90%}
+    .tile:hover .overlay{opacity:1}
+    .tile:hover img{transform:scale(1.06)}
+    .tile.skel{background:linear-gradient(90deg,#161616 25%,#202020 37%,#161616 63%); background-size:400% 100%; animation:shimmer 1.2s linear infinite}
+    @keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+
+    .rail-btn{position:absolute; top:40%; transform:translateY(-50%); width:42px; height:42px; border-radius:999px; border:1px solid #333; background:#0b0b0bcc; color:#fff; display:grid; place-items:center; cursor:pointer}
+    .rail-btn.prev{left:-6px} .rail-btn.next{right:-6px}
+    .rail-btn:hover{background:#111}
+    .rail-wrap .rail-btn{opacity:0; transition:opacity .2s}
+    .rail-wrap:hover .rail-btn{opacity:1}
+
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="brand">Vixo <span>Play</span></div>
+    <div class="navlinks">
+      <a href="#" data-tab="inicio" class="active">Inicio</a>
+      <a href="#" data-tab="series">Series</a>
+      <a href="#" data-tab="peliculas">Películas</a>
+    </div>
+    <div class="right">
+      <div class="search" id="searchBox">🔎
+        <input id="searchInput" type="search" placeholder="Buscar...">
+        <div id="searchPanel" class="s-panel">
+          <div class="s-title">Top resultados</div>
+          <div id="sList"></div>
+        </div>
+      </div>
+      <button id="logout" class="btn" aria-label="Cerrar sesión">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <div class="subbar">
+    <h2 id="sectionTitle">Inicio</h2>
+    <div class="genre" id="genreWrap">
+      <label for="genre">Géneros</label>
+      <select id="genre"><option value="todos" selected>Todos</option></select>
+    </div>
+  </div>
+
+  <section id="hero" class="hero">
+    <img id="heroImg" src="" alt="">
+    <div class="content">
+      <h1 id="heroTitle">Título</h1>
+      <p id="heroDesc"></p>
+      <a class="playBtn" id="heroPlay" href="#">▶ Reproducir</a>
+    </div>
+  </section>
+
+  <section class="row">
+    <h3 id="row1Title">Continuar viendo</h3>
+    <div class="rail-wrap">
+      <button class="rail-btn prev" data-for="rail1" aria-label="Anterior">‹</button>
+      <div class="rail" id="rail1"></div>
+      <button class="rail-btn next" data-for="rail1" aria-label="Siguiente">›</button>
+    </div>
+  </section>
+  <section class="row">
+    <h3 id="row2Title">Populares</h3>
+    <div class="rail-wrap">
+      <button class="rail-btn prev" data-for="rail2" aria-label="Anterior">‹</button>
+      <div class="rail" id="rail2"></div>
+      <button class="rail-btn next" data-for="rail2" aria-label="Siguiente">›</button>
+    </div>
+  </section>
+  <section class="row">
+    <h3 id="row3Title">Recomendados</h3>
+    <div class="rail-wrap">
+      <button class="rail-btn prev" data-for="rail3" aria-label="Anterior">‹</button>
+      <div class="rail" id="rail3"></div>
+      <button class="rail-btn next" data-for="rail3" aria-label="Siguiente">›</button>
+    </div>
+  </section>
+
+<script>
+/* ===== Gate de sesión: si no hay sesión, regresa a login ===== */
+if (sessionStorage.getItem('vixoAuth') !== '1') {
+  location.href = 'login.html';
+}
+
+/* ===== Catálogo ===== */
+const CATALOG = [
+  {
+    id:'charlie',
+    t:'Charlie y la fábrica de chocolate',
+    type:'pelicula',
+    g:['familia','fantasia'],
+    img:'https://beam-images.warnermediacdn.com/BEAM_LWM_DELIVERABLES/aad8e3ff-05d9-4325-a1eb-585ee5057ccf/b60b4984d3bbb03774d70d6c0dcd7b02535455bf.jpg?host=wbd-images.prod-vod.h264.io&partner=beamcom',
+    desc:'Charlie obtiene un boleto dorado para visitar la excéntrica fábrica de Willy Wonka.',
+    video:'https://www.dropbox.com/scl/fi/s0vlen4wp4cuzwjpdjjh2/Charlie-y-la-f-brica-de-chocolate.mp4?dl=0'
+  },
+  {
+    id:'toon-mate',
+    t:'Toon de mate',
+    type:'serie',
+    g:['animacion','familia'],
+    img:'https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/ed324ca0-2f99-4c7b-a8ce-c7f7898ff010/scale?format=webp&width=600',
+    desc:'Aventuras de mate',
+    seasons:[
+      { name:'Temporada 1', episodes:[ { title:'Episodio 1', video:'https://www.dropbox.com/scl/fi/kanu2pbr5tszgjlwgtnut/Karate-Mate-_-Cars-Toon.mp4?rlkey=hjyi8y5rb9c0v1ijrujst5xha&st=6lti1lw7&dl=0' } ] },
+      { name:'Temporada 2', episodes:[ { title:'Episodio 1', video:'https://www.dropbox.com/scl/fi/kanu2pbr5tszgjlwgtnut/Karate-Mate-_-Cars-Toon.mp4?rlkey=hjyi8y5rb9c0v1ijrujst5xha&st=6lti1lw7&dl=0' } ] }
+    ]
+  }
+];
+
+/* HERO */
+function applyHero(){
+  const m = CATALOG[0];
+  if(!m) return;
+  document.getElementById('heroImg').src = m.img || '';
+  document.getElementById('heroTitle').textContent = m.t || 'Vixo Play';
+  document.getElementById('heroDesc').textContent = m.desc || '';
+  document.getElementById('heroPlay').href = `player.html?id=${m.id}`;
+}
+applyHero();
+
+/* Tabs + Géneros */
+const sectionTitle=document.getElementById('sectionTitle');
+const hero=document.getElementById('hero');
+const genreWrap=document.getElementById('genreWrap');
+const genreSelect=document.getElementById('genre');
+let currentTab='inicio', currentGenre='todos';
+
+document.querySelectorAll('.navlinks a').forEach(a=>{
+  a.addEventListener('click',(e)=>{
+    e.preventDefault();
+    const tab=a.dataset.tab; if(tab===currentTab) return;
+    currentTab=tab;
+    document.querySelectorAll('.navlinks a').forEach(n=>n.classList.toggle('active', n.dataset.tab===tab));
+    if(tab==='inicio'){ sectionTitle.textContent='Inicio'; genreWrap.style.display='none'; hero.classList.remove('hidden'); }
+    else { sectionTitle.textContent=(tab==='series'?'Series':'Películas'); genreWrap.style.display='flex'; hero.classList.add('hidden'); fillGenres(tab); }
+    currentGenre='todos'; genreSelect.value='todos'; renderRows(); window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+
+function fillGenres(tab){
+  const set=new Set();
+  CATALOG.filter(m=>m.type===(tab==='series'?'serie':'pelicula')).forEach(m=>(m.g||[]).forEach(x=>set.add(x)));
+  genreSelect.innerHTML=['todos',...Array.from(set)].map(g=>`<option value="${g}">${g[0].toUpperCase()+g.slice(1)}</option>`).join('');
+}
+genreSelect.addEventListener('change',()=>{ currentGenre=genreSelect.value; renderRows(); });
+
+/* Carruseles (máx. 15) */
+const rails={rail1:document.getElementById('rail1'), rail2:document.getElementById('rail2'), rail3:document.getElementById('rail3')};
+const r1t=document.getElementById('row1Title'), r2t=document.getElementById('row2Title'), r3t=document.getElementById('row3Title');
+
+function dataForCurrent(){
+  if(currentTab==='inicio'){
+    const pool = CATALOG.slice(0,15);
+    return { r1Title:'Continuar viendo', r2Title:'Populares', r3Title:'Recomendados', d1:pool, d2:pool, d3:pool };
+  }
+  const type=currentTab==='series'?'serie':'pelicula';
+  let pool=CATALOG.filter(m=>m.type===type);
+  if(currentGenre!=='todos') pool=pool.filter(m=>(m.g||[]).includes(currentGenre));
+  pool = pool.slice(0,15);
+  return { r1Title: currentTab==='series'?'Series destacadas':'Películas destacadas', r2Title:'Populares', r3Title:'Para ti', d1:pool, d2:pool, d3:pool };
+}
+
+function renderRail(el,arr){
+  const max = Math.min(arr.length, 15);
+  if(!max){ el.innerHTML='<div style="opacity:.7">Sin contenido.</div>'; return; }
+  el.innerHTML = arr.slice(0,max).map(m => {
+    const id = m.id;
+    return `
+      <article class="tile skel" title="${m.t}" tabindex="0" role="button"
+               onclick="location.href='player.html?id=${id}'"
+               onkeydown="if(event.key==='Enter'){location.href='player.html?id=${id}'}">
+        <img loading="lazy" src="${m.img}" alt="${m.t}" onload="this.classList.add('loaded'); this.parentElement.classList.remove('skel');">
+        <div class="overlay"></div><div class="label">${m.t}</div>
+      </article>`;
+  }).join('');
+
+  // drag to scroll + wheel horizontal
+  let down=false,sx=0,sl=0;
+  el.addEventListener('mousedown',e=>{down=true;sx=e.pageX;sl=el.scrollLeft;el.style.cursor='grabbing';});
+  window.addEventListener('mouseup',()=>{down=false;el.style.cursor='auto';});
+  window.addEventListener('mousemove',e=>{ if(!down)return; el.scrollLeft=sl-(e.pageX-sx); });
+  el.addEventListener('wheel',(e)=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ e.preventDefault(); el.scrollBy({left:e.deltaY*1.1}); }},{passive:false});
+}
+
+function renderRows(){
+  const d=dataForCurrent();
+  r1t.textContent=d.r1Title; r2t.textContent=d.r2Title; r3t.textContent=d.r3Title;
+  renderRail(rails.rail1,d.d1); renderRail(rails.rail2,d.d2); renderRail(rails.rail3,d.d3);
+}
+renderRows();
+
+/* Flechas del carrusel */
+document.querySelectorAll('.rail-btn').forEach(btn=>{
+  const id=btn.getAttribute('data-for'); const el=document.getElementById(id);
+  const step=()=>el.querySelector('.tile')?.getBoundingClientRect().width+12||272;
+  btn.addEventListener('click',()=> el.scrollBy({left:btn.classList.contains('next')? step():-step(),behavior:'smooth'}));
+});
+
+/* Buscador */
+const searchBox=document.getElementById('searchBox');
+const searchInput=document.getElementById('searchInput');
+const searchPanel=document.getElementById('searchPanel');
+const sList=document.getElementById('sList');
+const openPanel=()=>searchPanel.style.display='block'; const closePanel=()=>searchPanel.style.display='none';
+
+function relevance(m,q){
+  const t=m.t.toLowerCase(); let s=0;
+  if(t.includes(q)) s+=10; if(t.startsWith(q)) s+=12; if(t===q) s+=20;
+  (m.g||[]).forEach(g=>{ if(g.includes(q)) s+=5; });
+  if(currentTab!=='inicio'){ const type=currentTab==='series'?'serie':'pelicula'; if(m.type===type) s+=3; }
+  return s;
+}
+function doSearch(q){
+  const res=CATALOG.map(m=>({m,score:relevance(m,q)}))
+    .filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6).map(x=>x.m);
+  sList.innerHTML = res.length ? res.map(r=>`
+    <div class="s-item" onclick="location.href='player.html?id=${r.id}'">
+      <div class="s-thumb"><img loading="lazy" src="${r.img}" alt="${r.t}"></div>
+      <div class="s-meta"><div class="s-title2">${r.t}</div><div class="s-tags">${r.type==='serie'?'Serie':'Película'} • ${(r.g||[]).slice(0,3).join(', ')}</div></div>
+    </div>`).join('') : `<div class="s-item">Sin resultados para “${q}”.</div>`;
+  openPanel();
+}
+searchInput.addEventListener('input',()=>{ const q=searchInput.value.trim().toLowerCase(); if(q.length<2){ closePanel(); return; } doSearch(q); });
+document.addEventListener('click',(e)=>{ if(!searchBox.contains(e.target)) closePanel(); });
+
+/* Cerrar sesión: limpia la sesión */
+function doLogout(){
+  sessionStorage.removeItem('vixoAuth');
+  sessionStorage.removeItem('vixoUser');
+  location.href='login.html';
+}
+document.getElementById('logout').onclick=doLogout;
+</script>
+</body>
+</html>
